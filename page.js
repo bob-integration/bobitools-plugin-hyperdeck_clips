@@ -570,7 +570,10 @@ window.BTTools.hyperdeck_clips = (function () {
     }
 
     // ── Dépôt de fichiers ─────────────────────────────────────
-    function numPrefix(name) { const m = /^(\d+)\s*-\s*/.exec(name || ""); return m ? m[1] : null; }
+    // Numéro en tête, quel que soit le séparateur (« 104 - », « 104_ », « 104 », « 0104 - ») — même règle que store.delivered_name.
+    function numPrefix(name) { const m = /^(\d+)(?:\s*[-_.]+\s*|\s+)/.exec(name || ""); return m ? m[1] : null; }
+    function sameNum(a, b) { return a != null && b != null && parseInt(a, 10) === parseInt(b, 10); }
+    function slotOfNum(n) { return n ? view.slots.find((x) => sameNum(x.num, n)) : null; }
 
     async function queueFile(num, file, opts) {
         opts = opts || {};
@@ -580,7 +583,7 @@ window.BTTools.hyperdeck_clips = (function () {
             if (!(await confirmDlg("Extension inhabituelle", "« " + esc(file.name) + " » n'est pas un .mov. Le format sera contrôlé de toute façon. Continuer ?", "Continuer"))) return;
         }
         const pre = numPrefix(file.name);
-        if (pre && pre !== num && !opts.quiet) {
+        if (pre && !sameNum(pre, num) && !opts.quiet) {
             if (!(await confirmDlg("Numéro différent", "Le fichier « " + esc(file.name) + " » commence par <strong>" + esc(pre)
                 + "</strong>, mais vous le déposez sur l'emplacement <strong>" + esc(num) + " — " + esc(s.nom) + "</strong>.<br>Il sera nommé « "
                 + esc(num) + " - " + esc(file.name) + " » sur le HyperDeck.", "Déposer sur " + num))) return;
@@ -776,10 +779,10 @@ window.BTTools.hyperdeck_clips = (function () {
     // Dépôt de plusieurs fichiers : aperçu fichier → case, deux façons de répartir.
     function bulkDrop(files, startNum) {
         files = files.slice().sort(natural);
-        const byNum = files.every((f) => { const n = numPrefix(f.name); return n && view.slots.some((x) => x.num === n); });
+        const byNum = files.every((f) => !!slotOfNum(numPrefix(f.name)));
         const st = { mode: byNum ? "prefix" : "seq", start: startNum || (view.slots.find((x) => x.status !== "delivered") || view.slots[0] || {}).num, skip: true };
         const plan = () => {
-            if (st.mode === "prefix") return files.map((f) => { const n = numPrefix(f.name); return { f, s: n && view.slots.find((x) => x.num === n), why: n ? "numéro " + n + " absent de la liste" : "pas de numéro en tête" }; });
+            if (st.mode === "prefix") return files.map((f) => { const n = numPrefix(f.name); return { f, s: slotOfNum(n), why: n ? "numéro " + n + " absent de la liste" : "pas de numéro en tête" }; });
             const t = seqTargets(st.start, files.length, st.skip);
             return files.map((f, i) => ({ f, s: t.slots[i], why: "plus de case libre après " + st.start }));
         };

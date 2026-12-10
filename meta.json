@@ -1,6 +1,11 @@
 {
  "changelog": [
   {
+   "version": "0.9.15",
+   "date": "2026-12-10",
+   "notes": "Numéro en double corrigé : un fichier déjà numéroté (« 104_… », « 104 … », « 0104 - … », « 104.mov ») n'est plus nommé « 104 - 104… » sur le HyperDeck ; seul le séparateur « - » était reconnu. La répartition d'un dépôt groupé par numéro en tête reconnaît les mêmes formes. Un AUTRE numéro en tête reste dans le nom, après confirmation."
+  },
+  {
    "version": "0.9.14",
    "date": "2026-11-22",
    "notes": "Publication : aide intégrée réécrite pour l'exploitant (mettre en place un lecteur, la liste CSV, livrer, ordre des trames, lire l'état, action manuelle requise, autres gestes, place, droits) ; README pour le dépôt public (installation depuis le Catalogue)."

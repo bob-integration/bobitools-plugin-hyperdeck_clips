@@ -153,7 +153,6 @@ def public(p):
 # ── Noms de fichiers sur le HyperDeck ───────────────────────────────────────
 
 _BAD = re.compile(r'[\x00-\x1f/\\:*?"<>|]')
-_NUM_PREFIX = re.compile(r"^(\d+)\s*-\s*")
 TEMP_PREFIX = "zzz_envoi_"
 VIDEO_EXT = (".mov", ".mp4", ".mxf", ".mkv")
 
@@ -188,14 +187,32 @@ def ascii_name(name):
     return "".join(c if 32 <= ord(c) < 127 else "_" for c in n)
 
 
+def _same_num(a, b):
+    """« 104 », « 0104 » et « 104 » désignent le même emplacement ; « 1040 », non."""
+    try:
+        return int(a) == int(b)
+    except (TypeError, ValueError):
+        return False
+
+
+# Numéro en tête suivi de son séparateur : « 104 - », « 104_ », « 104 », « 104. », « 104-- »…
+_LEAD_SEP = re.compile(r"^(\d+)(\s*[-_.]+\s*|\s+)")
+
+
 def delivered_name(num, original):
-    """« 104 - Interview Dupont v2.mov ». Un nom qui porte DÉJÀ ce numéro en tête (fichier
-    relu sur le HyperDeck, clip de test de generer_clips.py) n'est pas préfixé deux fois.
-    Toujours en ASCII, cf. `ascii_name`."""
+    """« 104 - Interview Dupont v2.mov ». Un nom qui porte DÉJÀ ce numéro en tête n'est pas
+    préfixé deux fois, quel que soit son séparateur (« 104 - », « 104_ », « 104 », « 0104 - »,
+    « 104.mov ») : les fichiers des monteurs sont souvent déjà numérotés. Un AUTRE numéro en
+    tête reste dans le nom (l'exploitant a confirmé ce dépôt). Toujours en ASCII, cf. `ascii_name`."""
     o = clean(ascii_name(os.path.basename(original or "clip.mov")))
-    m = _NUM_PREFIX.match(o)
-    if m and m.group(1) == num:
-        o = o[m.end():]
+    stem, dot, ext = o.rpartition(".")
+    if not dot:
+        stem, ext = o, ""
+    # Sur la racine seulement : le point de l'extension n'est pas un séparateur (« 104_.mov »).
+    m = _LEAD_SEP.match(stem + " ")
+    if (stem.isdigit() or m) and _same_num(stem if stem.isdigit() else m.group(1), num):
+        rest = "" if stem.isdigit() else stem[m.end():].strip()
+        o = (rest or "clip") + (dot + ext if dot else "")       # « 104.mov » → « 104 - clip.mov »
     return clean("%s - %s" % (num, o or "clip.mov"))
 
 
